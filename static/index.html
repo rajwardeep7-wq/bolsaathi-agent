@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BolSaathi — Kirana Voice-to-Action Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
+  <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">BolSaathi <span class="text-emerald-600">Agent</span></h1>
+      <p class="text-xs text-slate-500">Autonomous Voice-to-Action OS for Small Kirana Merchants</p>
+    </div>
+    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium border border-emerald-200">
+      ● Live AI Agent
+    </span>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Column: Command Center & Trace -->
+    <section class="lg:col-span-5 space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Voice / Text Command Center</h2>
+        <textarea id="commandInput" rows="3"
+          class="w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          placeholder="Example: Rahul ne 2kg chini aur 1L tel udhaar liya — ₹320. Kal reminder bhej dena."></textarea>
+
+        <div class="flex gap-2 mt-3">
+          <button id="micBtn" onclick="startVoice()"
+            class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-100 flex items-center gap-1.5">
+            🎙️ Speak
+          </button>
+          <button id="runBtn" onclick="sendCommand()"
+            class="flex-1 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">
+            Execute Agent →
+          </button>
+        </div>
+
+        <div class="mt-4">
+          <p class="text-xs text-slate-500 mb-2">One-click demo scenarios:</p>
+          <div class="space-y-1.5">
+            <button onclick="useSample('Rahul ne 2kg chini aur 1L tel udhaar liya — ₹320. Kal reminder bhej dena.')"
+              class="w-full text-left text-xs p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200">
+              “Rahul ne 2kg chini aur 1L tel udhaar liya — ₹320. Kal reminder bhej dena.”
+            </button>
+            <button onclick="useSample('Suresh ne ₹500 jama kar diye, balance update karo.')"
+              class="w-full text-left text-xs p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200">
+              “Suresh ne ₹500 jama kar diye, balance update karo.”
+            </button>
+            <button onclick="useSample('Kya-kya samaan khatam hone wala hai aur total udhaar kitna hai?')"
+              class="w-full text-left text-xs p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200">
+              “Kya-kya samaan khatam hone wala hai aur total udhaar kitna hai?”
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent Reply -->
+      <div id="replyBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-900">
+        <div class="text-xs font-semibold text-emerald-700 mb-1">Agent Summary</div>
+        <p id="replyText"></p>
+      </div>
+
+      <!-- Live Execution Trace -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Autonomous Agent Trace</h2>
+        <div id="traceList" class="space-y-2 text-xs text-slate-500">
+          Run a command to watch the agent plan and execute tools step-by-step.
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Store Dashboard -->
+    <section class="lg:col-span-7 space-y-5">
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Total Udhaar Pending</div>
+          <div id="kpiUdhaar" class="text-2xl font-bold text-slate-900 mt-1">₹0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Low Stock Alerts</div>
+          <div id="kpiLowStock" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Agent Actions Taken</div>
+          <div id="kpiActions" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Live Inventory</h2>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs text-slate-500 border-b border-slate-200">
+              <th class="pb-2">Item</th><th class="pb-2">Qty</th><th class="pb-2">Status</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Udhaar Ledger -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Udhaar Ledger</h2>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs text-slate-500 border-b border-slate-200">
+              <th class="pb-2">Customer</th><th class="pb-2">Balance</th><th class="pb-2">Last Note</th>
+            </tr>
+          </thead>
+          <tbody id="udhaarBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Drafted Reminders -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-700 mb-3">Drafted WhatsApp Reminders</h2>
+        <div id="remindersList" class="space-y-2 text-xs text-slate-500">No reminders drafted yet.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function renderState(data) {
+      document.getElementById("kpiUdhaar").textContent = "₹" + data.kpis.total_udhaar;
+      document.getElementById("kpiLowStock").textContent = data.kpis.low_stock_count;
+      document.getElementById("kpiActions").textContent = data.kpis.actions_count;
+
+      document.getElementById("inventoryBody").innerHTML = data.inventory.map(item => {
+        const isLow = item.qty <= item.threshold;
+        const badge = isLow
+          ? `<span class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-medium">LOW STOCK</span>`
+          : `<span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700 font-medium">OK</span>`;
+        return `<tr><td class="py-2 font-medium">${item.name}</td><td class="py-2">${item.qty} ${item.unit}</td><td class="py-2">${badge}</td></tr>`;
+      }).join("");
+
+      document.getElementById("udhaarBody").innerHTML = data.udhaar.map(c =>
+        `<tr><td class="py-2 font-medium">${c.name}</td><td class="py-2 font-semibold ${c.balance > 0 ? 'text-rose-600' : 'text-emerald-600'}">₹${c.balance}</td><td class="py-2 text-slate-500 text-xs">${c.last_note}</td></tr>`
+      ).join("");
+
+      const remEl = document.getElementById("remindersList");
+      if (!data.reminders.length) {
+        remEl.innerHTML = `<p class="text-slate-400">No reminders drafted yet.</p>`;
+      } else {
+        remEl.innerHTML = data.reminders.map(r =>
+          `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">
+            <div class="flex justify-between text-[11px] text-slate-500 mb-1"><strong>${r.customer}</strong><span>${r.time}</span></div>
+            <p>${r.message}</p>
+          </div>`
+        ).join("");
+      }
+    }
+
+    function useSample(text) {
+      document.getElementById("commandInput").value = text;
+      sendCommand();
+    }
+
+    async function sendCommand() {
+      const input = document.getElementById("commandInput");
+      const cmd = input.value.trim();
+      if (!cmd) return;
+
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      btn.textContent = "Agent Thinking...";
+      document.getElementById("traceList").innerHTML = `<div class="text-emerald-600 font-medium">⏳ Planning tool calls...</div>`;
+
+      try {
+        const res = await fetch("/api/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command: cmd }),
+        });
+        const data = await res.json();
+
+        document.getElementById("replyBox").classList.remove("hidden");
+        document.getElementById("replyText").textContent = data.reply;
+
+        if (data.trace && data.trace.length) {
+          document.getElementById("traceList").innerHTML = data.trace.map(t =>
+            `<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="font-semibold text-slate-800">Step ${t.step}: <span class="text-emerald-700">${t.tool}</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5 break-all">Args: ${JSON.stringify(t.args)}</div>
+            </div>`
+          ).join("");
+        } else {
+          document.getElementById("traceList").innerHTML = `<div class="text-slate-400">No tool calls needed.</div>`;
+        }
+
+        if (data.state) renderState(data.state);
+      } catch (e) {
+        alert("Error running agent. Check terminal logs.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Execute Agent →";
+      }
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("Use Chrome or Edge for voice input.");
+      const rec = new SR();
+      rec.lang = "hi-IN";
+      const btn = document.getElementById("micBtn");
+      btn.textContent = "🔴 Listening...";
+      rec.onresult = (e) => {
+        document.getElementById("commandInput").value = e.results[0][0].transcript;
+        btn.textContent = "🎙️ Speak";
+        sendCommand();
+      };
+      rec.onerror = () => { btn.textContent = "🎙️ Speak"; };
+      rec.start();
+    }
+
+    fetch("/api/state").then(r => r.json()).then(renderState);
+  </script>
+</body>
+</html>
